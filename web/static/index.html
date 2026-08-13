@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Control de Tara en Balanza</title>
+
+    <link rel="stylesheet" href="/static/styles.css">
+	
+
+	<style>
+    /* Contenedor general */
+    .architecture-section {
+        margin: 20px 0;
+        padding: 22px;
+        border-radius: 18px;
+        background: rgba(15, 31, 52, 0.88);
+        border: 1px solid rgba(86, 122, 158, 0.35);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .architecture-header {
+        margin-bottom: 20px;
+    }
+
+    .architecture-header h2 {
+        margin: 0 0 5px 0;
+        font-size: 20px;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .architecture-header p {
+        margin: 0;
+        color: #91a4b8;
+        font-size: 14px;
+    }
+
+    /* Flujo horizontal */
+    .architecture-flow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        overflow-x: auto;
+        padding: 5px 0 8px 0;
+    }
+
+    /* Cada nodo */
+    .architecture-node {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 155px;
+        max-width: 230px;
+        min-height: 82px;
+
+        padding: 15px;
+
+        border-radius: 15px;
+        border: 1px solid rgba(82, 101, 124, 0.65);
+
+        background: linear-gradient(
+            145deg,
+            rgba(24, 47, 73, 0.96),
+            rgba(15, 31, 52, 0.96)
+        );
+
+        transition:
+            border-color 0.3s ease,
+            box-shadow 0.3s ease,
+            transform 0.2s ease;
+    }
+
+    .architecture-node:hover {
+        transform: translateY(-2px);
+    }
+
+    /* Estado operativo */
+    .architecture-node.online {
+        border-color: rgba(45, 190, 150, 0.75);
+        box-shadow:
+            0 0 0 1px rgba(45, 190, 150, 0.12),
+            0 0 18px rgba(45, 190, 150, 0.10);
+    }
+
+    /* Estado de advertencia */
+    .architecture-node.warning {
+        border-color: rgba(245, 180, 70, 0.75);
+        box-shadow:
+            0 0 0 1px rgba(245, 180, 70, 0.12),
+            0 0 18px rgba(245, 180, 70, 0.10);
+    }
+
+    /* Estado desconectado */
+    .architecture-node.offline {
+        border-color: rgba(220, 80, 80, 0.75);
+        box-shadow:
+            0 0 0 1px rgba(220, 80, 80, 0.12),
+            0 0 18px rgba(220, 80, 80, 0.10);
+    }
+
+    .architecture-node-label {
+        font-size: 10px;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        color: #71859b;
+        margin-bottom: 4px;
+    }
+
+    .architecture-node-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 5px;
+    }
+
+    .architecture-node-description {
+        font-size: 11px;
+        color: #8fa1b4;
+        line-height: 1.4;
+    }
+
+    /* Indicador de estado */
+    .architecture-status {
+        position: absolute;
+        top: 13px;
+        right: 13px;
+
+        width: 9px;
+        height: 9px;
+
+        border-radius: 50%;
+        background: #71859b;
+    }
+
+    .architecture-node.online .architecture-status {
+        background: #2dbe96;
+        box-shadow: 0 0 8px rgba(45, 190, 150, 0.75);
+    }
+
+    .architecture-node.warning .architecture-status {
+        background: #f5b446;
+        box-shadow: 0 0 8px rgba(245, 180, 70, 0.75);
+    }
+
+    .architecture-node.offline .architecture-status {
+        background: #dc5050;
+        box-shadow: 0 0 8px rgba(220, 80, 80, 0.75);
+    }
+
+    /* Flechas */
+    .architecture-arrow {
+        flex: 0 0 auto;
+        font-size: 26px;
+        color: #35b9e9;
+        font-weight: 300;
+        line-height: 1;
+        text-shadow: 0 0 8px rgba(53, 185, 233, 0.25);
+    }
+
+    /* Información inferior */
+    .architecture-footer {
+        margin-top: 15px;
+        padding-top: 13px;
+
+        border-top: 1px solid rgba(86, 122, 158, 0.20);
+
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+
+        color: #8296aa;
+        font-size: 12px;
+    }
+
+    .architecture-live {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #2dbe96;
+        font-weight: 600;
+    }
+
+    .architecture-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2dbe96;
+        box-shadow: 0 0 7px rgba(45, 190, 150, 0.8);
+    }
+
+    /* Responsive */
+    @media (max-width: 1000px) {
+
+        .architecture-flow {
+            justify-content: flex-start;
+        }
+
+        .architecture-node {
+            min-width: 175px;
+        }
+    }
+
+    @media (max-width: 650px) {
+
+        .architecture-section {
+            padding: 15px;
+        }
+
+        .architecture-flow {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .architecture-node {
+            max-width: none;
+            width: 100%;
+        }
+
+        .architecture-arrow {
+            transform: rotate(90deg);
+            align-self: center;
+        }
+
+        .architecture-footer {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+</head>
+
+<body>
+
+<header class="header">
+
+    <div>
+        <h1>Control de Tara en Balanza</h1>
+        <p>Monitoreo de pesaje en tiempo real</p>
+    </div>
+
+    <div class="links">
+        <a href="http://localhost:8081" target="_blank">
+            Apache Flink
+        </a>
+    </div>
+
+</header>
+
+<main>
+
+    <!-- 1. MÉTRICAS Y TARJETAS DE ESTADO (Aparecen primero) -->
+    <section class="metrics">
+
+        <article>
+            <span>Estado del sistema</span>
+            <strong id="health">CONECTANDO</strong>
+            <small>Kafka + Flink</small>
+        </article>
+
+        <article>
+            <span>Pesajes procesados</span>
+            <strong id="processed">0</strong>
+            <small>Eventos procesados</small>
+        </article>
+
+        <article>
+            <span>Normales</span>
+            <strong id="normal">0</strong>
+            <small>Dentro de ±200 kg</small>
+        </article>
+
+        <article>
+            <span>Alertas</span>
+            <strong id="alerts">0</strong>
+            <small>Fuera del margen</small>
+        </article>
+
+        <article>
+            <span>Última actualización</span>
+            <strong id="last-update">--:--:--</strong>
+            <small>Tiempo real</small>
+        </article>
+
+    </section>
+
+
+    <!-- 2. ARQUITECTURA EN EJECUCIÓN (Ahora queda justo debajo de las métricas) -->
+    <section class="architecture-section">
+
+        <div class="architecture-header">
+
+            <h2>Arquitectura en ejecución</h2>
+
+            <p>
+                Flujo de datos del sistema de monitoreo de tara
+                desde la captura hasta el procesamiento analítico.
+            </p>
+
+        </div>
+
+
+        <div class="architecture-flow">
+
+            <!-- RECOLECTOR -->
+            <div
+                class="architecture-node online"
+                id="arch-recolector"
+            >
+
+                <span class="architecture-status"></span>
+
+                <div class="architecture-node-label">
+                    ENTRADA
+                </div>
+
+                <div class="architecture-node-title">
+                    Recolector
+                </div>
+
+                <div class="architecture-node-description">
+                    Generación y recepción de pesajes
+                </div>
+
+            </div>
+
+
+            <!-- FLECHA -->
+            <div class="architecture-arrow">
+                →
+            </div>
+
+
+            <!-- POSTGRESQL -->
+            <div
+                class="architecture-node online"
+                id="arch-postgres"
+            >
+
+                <span class="architecture-status"></span>
+
+                <div class="architecture-node-label">
+                    PERSISTENCIA
+                </div>
+
+                <div class="architecture-node-title">
+                    PostgreSQL
+                </div>
+
+                <div class="architecture-node-description">
+                    Registro y consulta de datos
+                </div>
+
+            </div>
+
+
+            <!-- FLECHA -->
+            <div class="architecture-arrow">
+                →
+            </div>
+
+
+            <!-- PUBLICADOR -->
+            <div
+                class="architecture-node online"
+                id="arch-publicador"
+            >
+
+                <span class="architecture-status"></span>
+
+                <div class="architecture-node-label">
+                    SALIDA
+                </div>
+
+                <div class="architecture-node-title">
+                    Publicador
+                </div>
+
+                <div class="architecture-node-description">
+                    Publicación de eventos de tara
+                </div>
+
+            </div>
+
+
+            <!-- FLECHA -->
+            <div class="architecture-arrow">
+                →
+            </div>
+
+
+            <!-- KAFKA -->
+            <div
+                class="architecture-node online"
+                id="arch-kafka"
+            >
+
+                <span class="architecture-status"></span>
+
+                <div class="architecture-node-label">
+                    EVENTOS
+                </div>
+
+                <div class="architecture-node-title">
+                    Kafka
+                </div>
+
+                <div class="architecture-node-description">
+                    tara-events → tara-results
+                </div>
+
+            </div>
+
+
+            <!-- FLECHA -->
+            <div class="architecture-arrow">
+                →
+            </div>
+
+
+            <!-- FLINK -->
+            <div
+                class="architecture-node online"
+                id="arch-flink"
+            >
+
+                <span class="architecture-status"></span>
+
+                <div class="architecture-node-label">
+                    ANALÍTICA
+                </div>
+
+                <div class="architecture-node-title">
+                    Flink
+                </div>
+
+                <div class="architecture-node-description">
+                    Validación, reglas y alertas
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="architecture-footer">
+
+            <div>
+                Kafka:
+                <strong>kafka:9092</strong>
+                &nbsp; | &nbsp;
+                Entrada:
+                <strong>tara-events</strong>
+                &nbsp; | &nbsp;
+                Salida:
+                <strong>tara-results</strong>
+            </div>
+
+            <div class="architecture-live">
+
+                <span class="architecture-live-dot"></span>
+
+                SISTEMA EN TIEMPO REAL
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- 3. CONFIGURACIÓN Y REGLA DE NEGOCIO -->
+    <section class="grid two">
+
+        <article class="panel">
+
+            <div class="panel-title">
+                <h2>Configuración del sistema</h2>
+
+                <span id="stream-status" class="badge">
+                    LIVE
+                </span>
+            </div>
+
+            <dl id="config">
+
+                <dt>Kafka</dt>
+                <dd>Cargando...</dd>
+
+                <dt>Topic de entrada</dt>
+                <dd>tara-events</dd>
+
+                <dt>Topic de resultados</dt>
+                <dd>tara-results</dd>
+
+                <dt>Flink</dt>
+                <dd>Procesando</dd>
+
+                <dt>PostgreSQL</dt>
+                <dd>Tara maestra</dd>
+
+                <dt>Margen permitido</dt>
+                <dd>±200 kg</dd>
+
+            </dl>
+
+        </article>
+
+
+        <article class="panel">
+
+            <h2>Regla de negocio</h2>
+
+            <div class="rule-box">
+
+                <div class="rule normal-rule">
+                    <strong>NORMAL</strong>
+
+                    <span>
+                        Diferencia entre tara registrada en kg y -200 kg
+                    </span>
+                </div>
+
+                <div class="rule lower-rule">
+                    <strong>Tara peso menor</strong>
+
+                    <span>
+                        Peso detectado menor a la tara registrada en kg
+                    </span>
+                </div>
+
+                <div class="rule upper-rule">
+                    <strong>Tara peso mayor</strong>
+
+                    <span>
+                        Peso detectado mayor a la tara registrada en más de 200 kg
+                    </span>
+                </div>
+
+            </div>
+
+        </article>
+
+    </section>
+
+
+    <!-- 4. RESULTADOS EN TIEMPO REAL -->
+    <section class="panel">
+
+        <div class="panel-title">
+
+            <h2>
+                Resultados de pesaje en tiempo real
+            </h2>
+
+            <span class="badge">
+                STREAMING
+            </span>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Hora</th>
+                        <th>Vehículo</th>
+                        <th>Tara registrada</th>
+                        <th>Tara detectada</th>
+                        <th>Diferencia</th>
+                        <th>Alerta</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="results">
+
+                    <tr>
+                        <td colspan="7">
+                            Esperando resultados de pesaje...
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- 5. ESTADOS Y RESUMEN FINAL -->
+    <section class="grid two">
+
+        <article class="panel">
+
+            <h2>Estado del procesamiento</h2>
+
+            <div class="status-grid">
+
+                <div>
+                    <span>Kafka</span>
+
+                    <strong id="kafka-status">
+                        CONECTANDO
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Flink</span>
+
+                    <strong id="flink-status">
+                        CONECTANDO
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Resultados</span>
+
+                    <strong id="result-status">
+                        ESPERANDO
+                    </strong>
+                </div>
+
+            </div>
+
+        </article>
+
+
+        <article class="panel">
+
+            <h2>Resumen de alertas</h2>
+
+            <div class="alert-summary">
+
+                <div>
+                    <span>Tara peso menor</span>
+
+                    <strong id="tara-menor">
+                        0
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Tara peso mayor</span>
+
+                    <strong id="tara-mayor">
+                        0
+                    </strong>
+                </div>
+
+            </div>
+
+        </article>
+
+    </section>
+
+</main>
+
+
+<footer>
+    <p>Control de Tara en Balanza · Streaming en tiempo real</p>
+</footer>
+
+
+<script src="/static/app.js"></script>
+
+<script>
+
+async function actualizarArquitectura() {
+
+    try {
+
+        const response =
+            await fetch("/api/status", {
+                cache: "no-store"
+            });
+
+        if (!response.ok) {
+            throw new Error("API no disponible");
+        }
+
+        const data =
+            await response.json();
+
+
+        /*
+         * Si el consumidor está funcionando,
+         * consideramos activo el flujo de streaming.
+         */
+        const consumidorActivo =
+            data.health &&
+            data.health.consumer === true;
+
+
+        /*
+         * Estado general de los componentes.
+         */
+        const nodos = [
+            "arch-recolector",
+            "arch-postgres",
+            "arch-publicador",
+            "arch-kafka",
+            "arch-flink"
+        ];
+
+
+        nodos.forEach(function(id) {
+
+            const nodo =
+                document.getElementById(id);
+
+            if (!nodo) {
+                return;
+            }
+
+            nodo.classList.remove(
+                "online",
+                "warning",
+                "offline"
+            );
+
+
+            if (consumidorActivo) {
+
+                nodo.classList.add("online");
+
+            } else {
+
+                nodo.classList.add("warning");
+
+            }
+
+        });
+
+
+    } catch (error) {
+
+        console.error(
+            "Error actualizando arquitectura:",
+            error
+        );
+
+
+        /*
+         * Si la API no responde,
+         * mostramos todos los componentes
+         * como desconectados.
+         */
+        const nodos = [
+            "arch-recolector",
+            "arch-postgres",
+            "arch-publicador",
+            "arch-kafka",
+            "arch-flink"
+        ];
+
+
+        nodos.forEach(function(id) {
+
+            const nodo =
+                document.getElementById(id);
+
+            if (!nodo) {
+                return;
+            }
+
+            nodo.classList.remove(
+                "online",
+                "warning"
+            );
+
+            nodo.classList.add("offline");
+
+        });
+
+    }
+
+}
+
+
+/*
+ * Primera ejecución.
+ */
+actualizarArquitectura();
+
+
+/*
+ * Actualización automática cada 5 segundos.
+ */
+setInterval(
+    actualizarArquitectura,
+    5000
+);
+
+</script>
+
+</body>
+</html>
